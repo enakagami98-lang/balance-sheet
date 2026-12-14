@@ -285,14 +285,15 @@ function render(){
   const A = sum(S.assets), L = sum(S.liabs), N = A - L;
   const H = 330, MIN = 64;
   const neg = N < 0;
-  const scale = H / Math.max(neg ? A + (-N) : A, neg ? L : L + N, 1);
-  const h = v => Math.max(MIN, Math.round(v * scale)) + 'px';
-  const box = (cls, key, label, v, height) =>
-    `<button class="box ${cls}" style="height:${height}" onclick="openSheet('${key}')"><span class="k">${label}</span><span class="v">${man(v)}</span></button>`;
+  // 左右の列は同じ高さ H に固定し、その中を金額の比率で分ける（貸借が必ず釣り合う）
+  // 0円や小さい箱も押せるよう最低 MIN は確保し、その分は同じ列の大きい箱が縮む
+  const h = v => `flex:${Math.max(v, 0)} 1 0;min-height:${MIN}px`;
+  const box = (cls, key, label, v, style) =>
+    `<button class="box ${cls}" style="${style}" onclick="openSheet('${key}')"><span class="k">${label}</span><span class="v">${man(v)}</span></button>`;
 
   const {inc, exp} = plTotals();
   const ps = 200 / Math.max(inc, exp, 1);
-  const ph = v => Math.max(MIN, Math.round(v * ps)) + 'px';
+  const ph = v => 'height:' + Math.max(MIN, Math.round(v * ps)) + 'px';
   const [vy, vm] = viewMonth.split('-').map(Number);
   const isNow = viewMonth === today().slice(0,7);
   const d = new Date();
@@ -305,10 +306,10 @@ function render(){
     </div>
     <div class="hero"><small>純資産（資産 − 負債）</small><b style="color:${neg ? 'var(--liab)' : 'var(--ink)'}">${man(N)}</b></div>
 
-    <div class="bs">
+    <div class="bs" style="height:${H}px">
       <div class="col">
         ${box('b-asset', 'asset', '資産', A, h(A))}
-        ${neg ? `<button class="box b-minus" style="height:${h(-N)}" onclick="openSheet('net')"><span class="k">債務超過</span><span class="v">${man(-N)}</span></button>` : ''}
+        ${neg ? `<button class="box b-minus" style="${h(-N)}" onclick="openSheet('net')"><span class="k">債務超過</span><span class="v">${man(-N)}</span></button>` : ''}
       </div>
       <div class="col">
         ${box('b-liab', 'liab', '負債', L, h(L))}
